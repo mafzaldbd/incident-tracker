@@ -31,7 +31,7 @@ through resolution — the system I used to operate, now built by me.
 
 ## Tech stack
 
-Python, FastAPI, SQLAlchemy, PostgreSQL, APScheduler, Docker, GitHub Actions, Amazon ECR, Terraform, AWS (EC2, RDS, Secrets Manager)
+Python, FastAPI, SQLAlchemy, PostgreSQL, APScheduler, Docker, GitHub Actions, Amazon ECR, Terraform, AWS (EC2, RDS, Secrets Manager), pytest
 
 ## Running locally
 
@@ -50,6 +50,7 @@ Python, FastAPI, SQLAlchemy, PostgreSQL, APScheduler, Docker, GitHub Actions, Am
 
 The workflow in `.github/workflows/ecr.yml` runs on GitHub Actions:
 
+- **On every pull request and every push to `main`:** runs the pytest suite. The image build only starts if the tests pass.
 - **On every pull request:** builds the Docker image, catching broken builds before merge.
 - **On merge to `main`:** authenticates to AWS with GitHub OIDC, using a short-lived IAM role limited to a single ECR repository (no AWS keys stored in GitHub), then pushes the image tagged with the commit SHA and `latest`.
 
@@ -68,6 +69,24 @@ The run is shown in two screenshots, because the steps didn't fit in one.
 ### Result: image in Amazon ECR
 
 ![Image in Amazon ECR](docs/ecr-image.png)
+
+## Testing
+
+The pytest suite (26 tests) runs against a throwaway SQLite database, so it never touches a real database, and it runs without starting the background scheduler.
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest -v
+```
+
+What is covered:
+
+- **Authentication:** a missing key is rejected, a wrong key returns 401, and every router requires the key.
+- **Servers:** create, list, get, get a missing one (404), validation errors, and delete (which also removes its incidents and logs).
+- **Incidents and logs:** create, severity default, unknown server (404), list, status update, delete, and adding and reading log notes.
+- **Health-check logic:** with the simulated check patched to a fixed result, an unhealthy server gets an incident, severity follows the status, repeated checks create no duplicate, and a healthy server creates none.
+
+One test is marked as a known gap (`xfail`): the status update endpoint does not yet set `resolved_at` when an incident is resolved.
 
 ## Deployment on AWS
 
@@ -118,4 +137,3 @@ kubectl port-forward svc/incident-tracker 8080:80
 
 - Real health checks (HTTP ping / server agent) instead of simulated data
 - Prometheus and Grafana monitoring
-- Automated tests (pytest) in the CI pipeline before the build step
