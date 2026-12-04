@@ -1,4 +1,3 @@
-import pytest
 
 
 def test_create_incident(make_server, make_incident):
@@ -48,13 +47,22 @@ def test_update_missing_incident_returns_404(client, auth):
     assert response.status_code == 404
 
 
-@pytest.mark.xfail(reason="Known gap: PATCH never sets resolved_at when status becomes resolved")
 def test_resolving_an_incident_sets_resolved_at(client, auth, make_server, make_incident):
     incident = make_incident(make_server()["id"])
     response = client.patch(
         f"/incidents/{incident['id']}", params={"status": "resolved"}, headers=auth
     )
     assert response.json()["resolved_at"] is not None
+
+
+def test_reopening_an_incident_clears_resolved_at(client, auth, make_server, make_incident):
+    incident = make_incident(make_server()["id"])
+    client.patch(f"/incidents/{incident['id']}", params={"status": "resolved"}, headers=auth)
+    response = client.patch(
+        f"/incidents/{incident['id']}", params={"status": "open"}, headers=auth
+    )
+    assert response.json()["status"] == "open"
+    assert response.json()["resolved_at"] is None
 
 
 def test_delete_incident_removes_its_logs(client, auth, make_server, make_incident):
