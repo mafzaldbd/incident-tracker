@@ -72,7 +72,7 @@ The run is shown in two screenshots, because the steps didn't fit in one.
 
 ## Testing
 
-The pytest suite (26 tests) runs against a throwaway SQLite database, so it never touches a real database, and it runs without starting the background scheduler.
+The pytest suite (28 tests) runs against a throwaway SQLite database, so it never touches a real database, and it runs without starting the background scheduler.
 
 ```bash
 pip install -r requirements-dev.txt
@@ -83,10 +83,9 @@ What is covered:
 
 - **Authentication:** a missing key is rejected, a wrong key returns 401, and every router requires the key.
 - **Servers:** create, list, get, get a missing one (404), validation errors, and delete (which also removes its incidents and logs).
-- **Incidents and logs:** create, severity default, unknown server (404), list, status update, delete, and adding and reading log notes.
+- **Incidents and logs:** create, severity default, unknown server (404), list, status update, delete, adding and reading log notes, and resolving an incident records resolved_at (reopening clears it).
 - **Health-check logic:** with the simulated check patched to a fixed result, an unhealthy server gets an incident, severity follows the status, repeated checks create no duplicate, and a healthy server creates none.
 
-One test is marked as a known gap (`xfail`): the status update endpoint does not yet set `resolved_at` when an incident is resolved.
 
 ## Deployment on AWS
 
