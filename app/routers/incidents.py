@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app import models, schemas
 from app.auth import verify_api_key
+from datetime import datetime, timezone
 
 router = APIRouter(prefix="/incidents", tags=["incidents"], dependencies=[Depends(verify_api_key)])
 
@@ -37,6 +38,8 @@ def update_incident_status(incident_id: int, status: str, db: Session = Depends(
         raise HTTPException(status_code=404, detail="Incident not found")
 
     incident.status = status
+    incident.resolved_at = datetime.now(timezone.utc) if status == "resolved" else None
+    
     db.commit()
     db.refresh(incident)
     return incident
