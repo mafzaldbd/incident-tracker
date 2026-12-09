@@ -31,7 +31,7 @@ through resolution — the system I used to operate, now built by me.
 
 ## Tech stack
 
-Python, FastAPI, SQLAlchemy, PostgreSQL, APScheduler, Docker, GitHub Actions, Amazon ECR, Terraform, AWS (EC2, RDS, Secrets Manager), pytest
+Python, FastAPI, SQLAlchemy, PostgreSQL, APScheduler, Docker, GitHub Actions, Amazon ECR, Terraform, AWS (EC2, RDS, Secrets Manager), pytest, Prometheus, Grafana
 
 ## Running locally
 
@@ -132,7 +132,40 @@ kubectl port-forward svc/incident-tracker 8080:80
 - In my environment the kind node could not resolve DNS, so the `postgres:16` image had to be loaded from the host instead of pulled by the cluster.
 - This is a local learning setup, not a production cluster.
 
+## Monitoring (Prometheus and Grafana, local)
+
+The app exposes Prometheus metrics at `/metrics`: a request counter by method, route, and status, and a latency histogram. On the local kind cluster, Prometheus scrapes the app and Grafana shows a dashboard. The Helm values are in `k8s/monitoring/`.
+
+```bash
+helm install prometheus prometheus-community/prometheus -n monitoring -f k8s/monitoring/prometheus-values.yaml
+helm install grafana grafana/grafana -n monitoring -f k8s/monitoring/grafana-values.yaml
+```
+
+Dashboard panels:
+
+- Requests per second
+- Requests by status code
+- Error rate (percentage of 5xx responses)
+- Latency, 95th percentile
+
+An alert rule, `HighErrorRate`, fires when more than 5% of requests return 5xx errors for 30 seconds. In my test I stopped the database so requests failed with 500 errors, and the alert moved from inactive to pending. I did not keep the failure running long enough to see it reach firing.
+
+![Prometheus targets](docs/prom-targets.png)
+
+![Grafana dashboard](docs/grafana-dashboard.png)
+
+![Alert inactive](docs/prom-alert-inactive.png)
+
+![Alert pending](docs/prom-alert-pending.png)
+
+Notes:
+
+- Requests are labelled by route pattern (for example `/servers/{server_id}`), not the raw URL, to keep the number of label values small.
+- The readiness probe stays green while the database is down, so the metrics caught a failure the probe missed.
+- The Postgres pod has no persistent volume, so its tables are lost when the pod restarts. A real database needs persistent storage.
+- In my environment the kind node could not resolve DNS, so the Prometheus and Grafana images were pulled on the host and loaded into the cluster.
+- This is a local learning setup, not a production monitoring stack.
+
 ## What I'd add next
 
 - Real health checks (HTTP ping / server agent) instead of simulated data
-- Prometheus and Grafana monitoring
