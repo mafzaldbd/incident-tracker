@@ -168,4 +168,8 @@ Notes:
 
 ## What I'd add next
 
-- Real health checks (HTTP ping / server agent) instead of simulated data
+- Real health checks (HTTP ping or an agent) instead of simulated data
+- GitOps with Argo CD: installed on the local cluster, but syncing from GitHub was blocked because the Codespace's kind cluster has no outbound network access (DNS and TCP both failed). To be retried on a cluster with normal internet access.
+- A Jenkins pipeline for the same app
+- A persistent volume for the database on Kubernetes, so tables survive pod restarts
+- A readiness probe that checks the database connection
