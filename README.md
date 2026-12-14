@@ -31,7 +31,7 @@ through resolution — the system I used to operate, now built by me.
 
 ## Tech stack
 
-Python, FastAPI, SQLAlchemy, PostgreSQL, APScheduler, Docker, GitHub Actions, Amazon ECR, Terraform, AWS (EC2, RDS, Secrets Manager), pytest, Prometheus, Grafana
+Python, FastAPI, SQLAlchemy, PostgreSQL, APScheduler, pytest, Docker, Kubernetes (kind), Helm, Prometheus, Grafana, GitHub Actions, Amazon ECR, Terraform, AWS (EC2, RDS, Secrets Manager)
 
 ## Running locally
 
