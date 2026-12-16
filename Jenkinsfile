@@ -6,7 +6,7 @@ pipeline {
         sh '''
           python3 -m venv .venv
           . .venv/bin/activate
-          pip install -r requirements-dev.txt
+          pip install --timeout 60 --retries 10 -r requirements-dev.txt
           python -m pytest -q --junitxml=test-results.xml
         '''
       }
