@@ -31,7 +31,7 @@ through resolution — the system I used to operate, now built by me.
 
 ## Tech stack
 
-Python, FastAPI, SQLAlchemy, PostgreSQL, APScheduler, pytest, Docker, Kubernetes (kind), Helm, Prometheus, Grafana, GitHub Actions, Amazon ECR, Terraform, AWS (EC2, RDS, Secrets Manager)
+Python, FastAPI, SQLAlchemy, PostgreSQL, APScheduler, pytest, Docker, Kubernetes (kind), Helm, Prometheus, Grafana, GitHub Actions, Amazon ECR, Terraform, AWS (EC2, RDS, Secrets Manager), Jenkins, Argo CD (installed)
 
 ## Running locally
 
@@ -166,10 +166,39 @@ Notes:
 - In my environment the kind node could not resolve DNS, so the Prometheus and Grafana images were pulled on the host and loaded into the cluster.
 - This is a local learning setup, not a production monitoring stack.
 
+## Jenkins pipeline (local)
+
+A `Jenkinsfile` defines a pipeline that runs in a local Jenkins container built from `jenkins/Dockerfile` (Jenkins LTS with Python, the Docker CLI, and the git, pipeline, and JUnit plugins). It has two stages: run the pytest suite and publish the JUnit results, then build the Docker image.
+
+```bash
+docker build -t jenkins-lab -f jenkins/Dockerfile jenkins/
+docker run -d --name jenkins -p 8085:8080 -p 50000:50000 \
+  --group-add "$(stat -c %g /var/run/docker.sock)" \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  jenkins-lab
+```
+
+![Jenkins stage view](docs/jenkins-stage-view.png)
+
+Problems I solved along the way:
+
+- The Jenkins container exited immediately because I had built the app image over the `jenkins-lab` tag. Building with `-f jenkins/Dockerfile jenkins/` fixed it.
+- On Debian 13 the Docker client is in the `docker-cli` package, so `docker.io` alone did not provide the `docker` command.
+- `pip install` timed out on the default 15 seconds, so I added `--timeout 60 --retries 10`.
+
+The Docker socket is mounted into the container, which gives Jenkins control of the host's Docker. That is fine for a local lab, but not for production.
+
+## GitOps with Argo CD (local, not synced)
+
+Argo CD is installed on the local kind cluster, with an `Application` that points at the `k8s/` folder of this repository.
+
+![Argo CD dashboard](docs/argocd-dashboard.png)
+
+Syncing from GitHub did not work: the Application reported a `ComparisonError` because the cluster could not resolve or reach GitHub. I checked the CoreDNS logs, changed the forwarders, tested DNS from a temporary pod, and tested a raw TCP connection from the node. Everything failed, so the Codespace's kind cluster has no outbound network access. I deployed the manifests directly with `kubectl` instead. GitOps remains to be retried on a cluster with normal internet access.
+
 ## What I'd add next
 
 - Real health checks (HTTP ping or an agent) instead of simulated data
 - GitOps with Argo CD: installed on the local cluster, but syncing from GitHub was blocked because the Codespace's kind cluster has no outbound network access (DNS and TCP both failed). To be retried on a cluster with normal internet access.
-- A Jenkins pipeline for the same app
 - A persistent volume for the database on Kubernetes, so tables survive pod restarts
 - A readiness probe that checks the database connection
