@@ -51,12 +51,14 @@ jobs:
         id: ecr
         uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Tag and push
+      - name: Tag and push (commit SHA only)
         if: github.event_name == 'push'
         env:
           REGISTRY: ${{ steps.ecr.outputs.registry }}
         run: |
-          docker tag incident-tracker:${{ github.sha }} $REGISTRY/$ECR_REPOSITORY:${{ github.sha }}
-          docker tag incident-tracker:${{ github.sha }} $REGISTRY/$ECR_REPOSITORY:latest
-          docker push $REGISTRY/$ECR_REPOSITORY:${{ github.sha }}
-          docker push $REGISTRY/$ECR_REPOSITORY:latest
+          if aws ecr describe-images --repository-name "$ECR_REPOSITORY" --image-ids imageTag=${{ github.sha }} > /dev/null 2>&1; then
+            echo "Tag ${{ github.sha }} already exists, skipping push"
+          else
+            docker tag incident-tracker:${{ github.sha }} $REGISTRY/$ECR_REPOSITORY:${{ github.sha }}
+            docker push $REGISTRY/$ECR_REPOSITORY:${{ github.sha }}
+          fi
