@@ -1,5 +1,13 @@
+.git
+.github
+.venv/
 venv/
 __pycache__/
 *.pyc
+.pytest_cache/
 .env
-.git/
+test.db
+test-results.xml
+docs/
+k8s/
+jenkins/
